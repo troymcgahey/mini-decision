@@ -52,15 +52,36 @@ class DecisionModel(nn.Module):
     def __init__(self, vocab_size, model_dim):
         super().__init__()
         self.embedding = TokenEmbedding(vocab_size, model_dim)
-        self.attention1 = SelfAttention(model_dim)
-        self.attention2 = SelfAttention(model_dim)
+        self.block1 = EncoderBlock(model_dim)
+        self.block2 = EncoderBlock(model_dim)
+        self.final_norm = nn.LayerNorm(model_dim)
         self.head = DecisionHead(model_dim)
 
     def __call__(self, token_ids, marker_indices):
         hidden = self.embedding(token_ids)
-
-        hidden = hidden + self.attention1(hidden)
-        hidden = hidden + self.attention2(hidden)
+        hidden = self.block1(hidden)
+        hidden = self.block2(hidden)
+        hidden = self.final_norm(hidden)
 
         return self.head(hidden, marker_indices)
+
+class EncoderBlock(nn.Module):
+    def __init__(self, model_dim):
+        super().__init__()
+        self.attention_norm = nn.LayerNorm(model_dim)
+        self.attention = SelfAttention(model_dim)
+
+        self.feed_forward_norm = nn.LayerNorm(model_dim)
+        self.expand = nn.Linear(model_dim, model_dim * 4)
+        self.activation = nn.GELU()
+        self.contract = nn.Linear(model_dim * 4, model_dim)
+
+    def __call__(self, hidden):
+        normalized = self.attention_norm(hidden)
+        hidden = hidden + self.attention(normalized)
+
+        normalized = self.feed_forward_norm(hidden)
+        update = self.contract(self.activation(self.expand(normalized)))
+
+        return hidden + update
 
