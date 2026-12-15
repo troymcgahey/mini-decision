@@ -63,14 +63,6 @@ def main():
             mean_loss = total_loss / len(training_rows)
             print(f"Epoch {epoch:3d} | mean loss: {mean_loss:4f}")
 
-    options = ["billing", "account access", "shipping"]
-    message = "my parcel does not work"
-    tokens, positions = pack_example(message, options)
-    logits = model(
-        mx.array(encode_tokens(tokens, vocab)),
-        mx.array(positions),
-    )
-
     total_correct = 0
     total_checks = 0
 
@@ -96,11 +88,21 @@ def main():
 
     print(f"Total: {total_correct}/{total_checks}")
 
-    print(f"\nHeld-out message: {message}")
-    for option, probability in zip(options, mx.softmax(logits, axis=-1).tolist()):
-        print(f"{option:14s} {probability:.4f}")
+    probe_message = "my parcel does not work"
+    probe_options = ["billing", "account access", "shipping"]
 
-    message = "where is my refund"
+    probe_tokens, probe_positions = pack_example(
+        probe_message, probe_options
+    )
+    probe_logits = model(
+        mx.array(encode_tokens(probe_tokens, vocab)),
+        mx.array(probe_positions),
+    )
+    probe_probabilities = mx.softmax(probe_logits, axis=-1).tolist()
+
+    print(f"\nProbe message: {probe_message}")
+    for option, probability in zip(probe_options, probe_probabilities):
+        print(f"{option:14s} {probability:.4f}")
 
     print(f"\n Candidate-order check: {message}")
 
