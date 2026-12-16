@@ -23,12 +23,17 @@ class TokenEmbedding(nn.Module):
 class SelfAttention(nn.Module):
     def __init__(self, model_dim):
         super().__init__()
+        #creates matices of model_dim x model_dim dimensions and initializes their values
+        #First parameter is the input dimensions and the second parameter is the output dimensions
         self.query = nn.Linear(model_dim, model_dim)
         self.key = nn.Linear(model_dim, model_dim)
         self.value = nn.Linear(model_dim, model_dim)
+
         self.scale = model_dim ** -0.5
 
+    #performs attention to the input matrix 'hidden'
     def __call__(self, hidden):
+        #performs an affine transformation to the inputs 'hidden'
         queries = self.query(hidden)
         keys = self.key(hidden)
         values = self.value(hidden)
@@ -41,6 +46,8 @@ class SelfAttention(nn.Module):
 class DecisionHead(nn.Module):
     def __init__(self, model_dim):
         super().__init__()
+
+        #first parameter is the input dimension, second paramter is the output dimensions 
         self.score = nn.Linear(model_dim, 1)
 
     def __call__(self, contextual, decision_positions):
