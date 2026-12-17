@@ -20,6 +20,8 @@ class TokenEmbedding(nn.Module):
 
         return token_vectors + position_vectors
 
+#SelfAttention Class
+#Creates query, key, value, matrices
 class SelfAttention(nn.Module):
     def __init__(self, model_dim):
         super().__init__()
@@ -38,9 +40,13 @@ class SelfAttention(nn.Module):
         keys = self.key(hidden)
         values = self.value(hidden)
 
+        #calculates attention scores attention scores
         scores = (queries @ keys.T) * self.scale
+
+        #converts attention scores to weighted percentages
         weights = mx.softmax(scores, axis=1)
         
+        #applied weighted percentages to values
         return weights @ values
 
 class DecisionHead(nn.Module):
@@ -72,6 +78,7 @@ class DecisionModel(nn.Module):
 
         return self.head(hidden, marker_indices)
 
+#Encoder block consists of one self-attention calculation followed by a non-linear feed-forward block
 class EncoderBlock(nn.Module):
     def __init__(self, model_dim):
         super().__init__()
@@ -79,12 +86,20 @@ class EncoderBlock(nn.Module):
         self.attention = SelfAttention(model_dim)
 
         self.feed_forward_norm = nn.LayerNorm(model_dim)
+
+        #Expands model_dims into higher dimensions
         self.expand = nn.Linear(model_dim, model_dim * 4)
+
+        #Applies non-linear activation function to expanded model_dimensions
         self.activation = nn.GELU()
+
+        #Contracts expanded model_dimensions back to model_dims
         self.contract = nn.Linear(model_dim * 4, model_dim)
 
     def __call__(self, hidden):
         normalized = self.attention_norm(hidden)
+
+        #computes attention scores and adds them back to the residual connection
         hidden = hidden + self.attention(normalized)
 
         normalized = self.feed_forward_norm(hidden)
