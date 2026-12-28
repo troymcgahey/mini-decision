@@ -24,7 +24,8 @@ class SelfAttention(nn.Module):
     def __init__(self, model_dim):
         super().__init__()
         #creates matices of model_dim x model_dim dimensions and initializes their values
-        #First parameter is the input dimensions and the second parameter is the output dimensions
+        #First parameter are the input dimensions and the second parameter are the output dimensions
+        #This essentially maps input dimensions to output dimensions
         self.query = nn.Linear(model_dim, model_dim)
         self.key = nn.Linear(model_dim, model_dim)
         self.value = nn.Linear(model_dim, model_dim)
@@ -34,10 +35,12 @@ class SelfAttention(nn.Module):
     #performs attention to the input matrix 'hidden'
     def __call__(self, hidden):
         #performs an affine transformation to the inputs 'hidden'
+        #hidden is the tokenized emedding matrix
         queries = self.query(hidden)
         keys = self.key(hidden)
         values = self.value(hidden)
 
+        #queries times the transpose of keys - dot product to measure affinity
         scores = (queries @ keys.T) * self.scale
         weights = mx.softmax(scores, axis=1)
         
@@ -47,17 +50,21 @@ class DecisionHead(nn.Module):
     def __init__(self, model_dim):
         super().__init__()
 
-        #first parameter is the input dimension, second paramter is the output dimensions 
+        #first parameter are the input dimensions, second paramter is the output dimensions 
         self.score = nn.Linear(model_dim, 1)
 
     def __call__(self, contextual, decision_positions):
+
+        #Marker vecotrs is essentially a matrix of the vectors as the decision positions
         marker_vectors = contextual[decision_positions]
 
+        #returns the raw score for each marker at the candidate position
         return self.score(marker_vectors).squeeze(-1)
 
 class DecisionModel(nn.Module):
     def __init__(self, vocab_size, model_dim):
         super().__init__()
+
         self.embedding = TokenEmbedding(vocab_size, model_dim)
         self.block1 = EncoderBlock(model_dim)
         self.block2 = EncoderBlock(model_dim)
@@ -65,11 +72,17 @@ class DecisionModel(nn.Module):
         self.head = DecisionHead(model_dim)
 
     def __call__(self, token_ids, marker_indices):
+        #Create the token embeddings
         hidden = self.embedding(token_ids)
+
+        #First transformer/encoder block
         hidden = self.block1(hidden)
+
+        #Second transformer/encoder block
         hidden = self.block2(hidden)
         hidden = self.final_norm(hidden)
 
+        #Decision head returns weights for each cadidate position
         return self.head(hidden, marker_indices)
 
 class EncoderBlock(nn.Module):
