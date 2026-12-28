@@ -36,8 +36,8 @@ def main():
 
     model = DecisionModel(vocab_size=len(vocab), model_dim=8)
 
-    print("Model file:", inspect.getfile(DecisionModel))
-    print(inspect.getsource(DecisionModel))
+    #print("Model file:", inspect.getfile(DecisionModel))
+    #print(inspect.getsource(DecisionModel))
 
     optimizer = optim.Adam(learning_rate=0.001)
     loss_and_grad = nn.value_and_grad(model, loss_fn)
